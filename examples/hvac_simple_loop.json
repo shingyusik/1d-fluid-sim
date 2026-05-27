@@ -1,0 +1,32 @@
+{
+  "version": "0.1",
+  "units": "si",
+  "nodes": [
+    { "id": "pump_inlet", "boundary": { "type": "pressure", "pressure_pa": 0.0 } },
+    { "id": "supply_header" },
+    { "id": "return_header", "boundary": { "type": "pressure", "pressure_pa": 0.0 } }
+  ],
+  "components": [
+    {
+      "id": "pump_1",
+      "type": "pump",
+      "from": "pump_inlet",
+      "to": "supply_header",
+      "curve": {
+        "type": "quadratic",
+        "shutoff_head_pa": 200000.0,
+        "max_flow_m3_s": 0.05
+      }
+    },
+    {
+      "id": "pipe_supply",
+      "type": "pipe",
+      "from": "supply_header",
+      "to": "return_header",
+      "length_m": 80.0,
+      "diameter_m": 0.05,
+      "roughness_m": 0.000045,
+      "minor_loss_k": 2.0
+    }
+  ]
+}

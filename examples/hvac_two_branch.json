@@ -1,0 +1,56 @@
+{
+  "version": "0.1",
+  "units": "si",
+  "nodes": [
+    { "id": "pump_inlet", "boundary": { "type": "pressure", "pressure_pa": 0.0 } },
+    { "id": "supply_header" },
+    { "id": "branch_a" },
+    { "id": "branch_b" },
+    { "id": "return_header", "boundary": { "type": "pressure", "pressure_pa": 0.0 } }
+  ],
+  "components": [
+    {
+      "id": "pump_1",
+      "type": "pump",
+      "from": "pump_inlet",
+      "to": "supply_header",
+      "curve": { "type": "quadratic", "shutoff_head_pa": 220000.0, "max_flow_m3_s": 0.08 }
+    },
+    {
+      "id": "pipe_a_supply",
+      "type": "pipe",
+      "from": "supply_header",
+      "to": "branch_a",
+      "length_m": 50.0,
+      "diameter_m": 0.04,
+      "roughness_m": 0.000045,
+      "minor_loss_k": 1.0
+    },
+    {
+      "id": "valve_a",
+      "type": "valve",
+      "from": "branch_a",
+      "to": "return_header",
+      "kv": 12.0,
+      "opening": 0.8
+    },
+    {
+      "id": "pipe_b_supply",
+      "type": "pipe",
+      "from": "supply_header",
+      "to": "branch_b",
+      "length_m": 90.0,
+      "diameter_m": 0.032,
+      "roughness_m": 0.000045,
+      "minor_loss_k": 1.0
+    },
+    {
+      "id": "valve_b",
+      "type": "valve",
+      "from": "branch_b",
+      "to": "return_header",
+      "kv": 8.0,
+      "opening": 0.6
+    }
+  ]
+}
