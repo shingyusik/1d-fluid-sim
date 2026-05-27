@@ -18,6 +18,12 @@ Compact summary output:
 cargo run -p oracle-1d -- sweep-valve examples/hvac_two_branch.json valve_b 0.3 1.0 0.1 --summary
 ```
 
+Diagnosis/recommendation output:
+
+```bash
+cargo run -p oracle-1d -- sweep-valve examples/hvac_two_branch.json valve_b 0.3 1.0 0.1 --diagnose
+```
+
 Arguments:
 
 ```text
@@ -107,6 +113,32 @@ lowest rms_error_fraction wins
 
 If no balancing targets exist, scenarios still run but no RMS score exists and `best_index` defaults to `0`.
 
+## Diagnosis
+
+Diagnosis output converts the best sweep result into operator-readable recommendations.
+
+```json
+{
+  "component": "valve_b",
+  "status": "under_target_at_full_open",
+  "best_opening": 1.0,
+  "best_rms_error_percent": 30.03,
+  "best_max_abs_error_percent": 42.42,
+  "message": "valve_b remains below target even at full opening; valve adjustment alone is insufficient.",
+  "recommendations": [
+    "increase pump head or pump speed",
+    "reduce branch resistance: larger pipe diameter, shorter path, lower minor losses",
+    "reduce competing branch flow by throttling over-supplied branches"
+  ]
+}
+```
+
+Possible statuses:
+
+- `under_target_at_full_open`
+- `over_target_at_min_open`
+- `best_opening_found`
+
 ## Validation
 
 The sweep rejects:
@@ -123,10 +155,10 @@ The sweep rejects:
 - Uniform step only.
 - No multi-parameter optimization yet.
 - No CSV output yet.
-- No recommendation text yet.
+- Diagnosis is rule-based and single-valve only.
 
 Next likely extension:
 
 - add CSV export
 - add multi-valve coordinate search
-- add recommendation text
+- add pump/pipe sizing recommendations

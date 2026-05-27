@@ -89,6 +89,17 @@ pub struct ValveOpeningSweepSummaryScenario {
     pub max_abs_error_percent: Option<f64>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FlowDiagnosis {
+    pub component: String,
+    pub status: String,
+    pub best_opening: f64,
+    pub best_rms_error_percent: Option<f64>,
+    pub best_max_abs_error_percent: Option<f64>,
+    pub message: String,
+    pub recommendations: Vec<String>,
+}
+
 pub fn run_case(case: &Case) -> Result<RunResult> {
     let network = validate_and_build(case)?;
     let solver = solver::solve(case, &network, SolverOptions::default())?;
@@ -185,6 +196,89 @@ pub fn summarize_valve_opening_sweep(sweep: &ValveOpeningSweepResult) -> ValveOp
         best_max_abs_error_fraction: best.max_abs_error_fraction,
         best_max_abs_error_percent: best.max_abs_error_fraction.map(|value| value * 100.0),
         scenarios,
+    }
+}
+
+pub fn diagnose_valve_opening_sweep(sweep: &ValveOpeningSweepResult) -> FlowDiagnosis {
+    let summary = summarize_valve_opening_sweep(sweep);
+    let best = &sweep.scenarios[sweep.best_index];
+    let status = if (summary.best_opening - 1.0).abs() <= 1e-12
+        && best
+            .run
+            .balancing
+            .as_ref()
+            .map(|balancing| {
+                balancing
+                    .components
+                    .get(&sweep.component)
+                    .map(|component| component.error_fraction < 0.0)
+                    .unwrap_or(false)
+            })
+            .unwrap_or(false)
+    {
+        "under_target_at_full_open"
+    } else if (summary.best_opening - 0.0).abs() <= 1e-12
+        && best
+            .run
+            .balancing
+            .as_ref()
+            .map(|balancing| {
+                balancing
+                    .components
+                    .get(&sweep.component)
+                    .map(|component| component.error_fraction > 0.0)
+                    .unwrap_or(false)
+            })
+            .unwrap_or(false)
+    {
+        "over_target_at_min_open"
+    } else {
+        "best_opening_found"
+    };
+
+    let (message, recommendations) = match status {
+        "under_target_at_full_open" => (
+            format!(
+                "{} remains below target even at full opening; valve adjustment alone is insufficient.",
+                sweep.component
+            ),
+            vec![
+                "increase pump head or pump speed".to_string(),
+                "reduce branch resistance: larger pipe diameter, shorter path, lower minor losses".to_string(),
+                "reduce competing branch flow by throttling over-supplied branches".to_string(),
+            ],
+        ),
+        "over_target_at_min_open" => (
+            format!(
+                "{} remains above target even at minimum opening; valve authority may be insufficient.",
+                sweep.component
+            ),
+            vec![
+                "select a valve with lower Kv/Cv".to_string(),
+                "add balancing resistance on the over-supplied branch".to_string(),
+                "review pump head and system differential pressure".to_string(),
+            ],
+        ),
+        _ => (
+            format!(
+                "{} best opening is {:.3}; use this as the current balancing candidate.",
+                sweep.component, summary.best_opening
+            ),
+            vec![
+                "run a finer sweep around the best opening".to_string(),
+                "verify target flows for all critical branches".to_string(),
+            ],
+        ),
+    };
+
+    FlowDiagnosis {
+        component: sweep.component.clone(),
+        status: status.to_string(),
+        best_opening: summary.best_opening,
+        best_rms_error_percent: summary.best_rms_error_percent,
+        best_max_abs_error_percent: summary.best_max_abs_error_percent,
+        message,
+        recommendations,
     }
 }
 

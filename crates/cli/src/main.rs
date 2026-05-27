@@ -36,6 +36,9 @@ enum Command {
         /// Print compact summary instead of full scenario run payloads
         #[arg(long)]
         summary: bool,
+        /// Print diagnosis/recommendation instead of sweep payloads
+        #[arg(long)]
+        diagnose: bool,
     },
 }
 
@@ -50,7 +53,8 @@ fn main() -> Result<()> {
             end,
             step,
             summary,
-        }) => sweep_valve(case, component, start, end, step, summary),
+            diagnose,
+        }) => sweep_valve(case, component, start, end, step, summary, diagnose),
         None => {
             let case = args
                 .case
@@ -75,6 +79,7 @@ fn sweep_valve(
     end: f64,
     step: f64,
     summary: bool,
+    diagnose: bool,
 ) -> Result<()> {
     let input = fs::read_to_string(&case)?;
     let case = engine::io::case_from_json_str(&input)?;
@@ -87,7 +92,10 @@ fn sweep_valve(
             step,
         },
     )?;
-    if summary {
+    if diagnose {
+        let diagnosis = engine::diagnose_valve_opening_sweep(&result);
+        println!("{}", engine::io::result_to_json_pretty(&diagnosis)?);
+    } else if summary {
         let summary = engine::summarize_valve_opening_sweep(&result);
         println!("{}", engine::io::result_to_json_pretty(&summary)?);
     } else {
