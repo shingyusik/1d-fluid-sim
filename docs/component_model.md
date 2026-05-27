@@ -6,6 +6,8 @@ This document defines the MVP hydraulic component conventions for the 1D fluid s
 
 The initial target is building HVAC chilled/hot water flow balancing.
 
+For the binding project-wide unit, sign, pressure-delta, and residual conventions, see `docs/physics_and_units.md`. This document describes component-specific models under those conventions.
+
 ## Global Conventions
 
 ### Units

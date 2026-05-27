@@ -9,7 +9,8 @@ Rust-only 1D hydraulic network solver for building HVAC chilled/hot water flow b
 - Solver structure: graph network, mixed pressure + flow formulation
 - Analysis: steady-state incompressible hydraulics first
 - I/O: JSON input and JSON output
-- Components: built-in pipe, pump, valve now; plugin-like component boundary later
+- Components: built-in pipe, pump, and valve now; plugin-like component boundary later
+- Physics/unit convention: SI-only, signed flow by component direction, `pressure_delta_pa = P_from - P_to`
 - Excluded from MVP: Python, C++, GUI, thermal model, transient model, BMS integration
 
 ## Run

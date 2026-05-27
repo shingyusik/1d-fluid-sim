@@ -13,6 +13,8 @@ The first target problem is flow balancing in a 1D network containing:
 
 The solver is intentionally Rust-only and does not depend on Python or C++.
 
+For the binding project-wide physics, unit, sign, pressure-delta, and residual conventions, see `docs/physics_and_units.md`. This document focuses on solver formulation under those conventions.
+
 ## Scope
 
 Included in MVP:
