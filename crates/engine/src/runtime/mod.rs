@@ -3,9 +3,9 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    core::Result,
+    core::{EngineError, Result},
     graph::validate_and_build,
-    model::Case,
+    model::{Case, Component},
     solver::{self, SolverOptions, SolverResult},
 };
 
@@ -35,6 +35,33 @@ pub struct ComponentBalancingResult {
     pub abs_error_fraction: f64,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ValveOpeningSweepSpec {
+    pub component: String,
+    pub start: f64,
+    pub end: f64,
+    pub step: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ValveOpeningSweepScenario {
+    pub opening: f64,
+    pub converged: bool,
+    pub rms_error_fraction: Option<f64>,
+    pub max_abs_error_fraction: Option<f64>,
+    pub run: RunResult,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ValveOpeningSweepResult {
+    pub component: String,
+    pub start: f64,
+    pub end: f64,
+    pub step: f64,
+    pub best_index: usize,
+    pub scenarios: Vec<ValveOpeningSweepScenario>,
+}
+
 pub fn run_case(case: &Case) -> Result<RunResult> {
     let network = validate_and_build(case)?;
     let solver = solver::solve(case, &network, SolverOptions::default())?;
@@ -44,6 +71,101 @@ pub fn run_case(case: &Case) -> Result<RunResult> {
         solver,
         balancing,
     })
+}
+
+pub fn run_valve_opening_sweep(
+    case: &Case,
+    spec: ValveOpeningSweepSpec,
+) -> Result<ValveOpeningSweepResult> {
+    validate_sweep_spec(case, &spec)?;
+
+    let mut scenarios = Vec::new();
+    let mut opening = spec.start;
+    while opening <= spec.end + 1e-12 {
+        let mut scenario_case = case.clone();
+        set_valve_opening(&mut scenario_case, &spec.component, opening)?;
+        let run = run_case(&scenario_case)?;
+        let rms_error_fraction = run.balancing.as_ref().map(|b| b.rms_error_fraction);
+        let max_abs_error_fraction = run.balancing.as_ref().map(|b| b.max_abs_error_fraction);
+        scenarios.push(ValveOpeningSweepScenario {
+            opening,
+            converged: run.solver.converged,
+            rms_error_fraction,
+            max_abs_error_fraction,
+            run,
+        });
+        opening = ((opening + spec.step) * 1_000_000_000.0).round() / 1_000_000_000.0;
+    }
+
+    let best_index = scenarios
+        .iter()
+        .enumerate()
+        .filter_map(|(idx, scenario)| scenario.rms_error_fraction.map(|score| (idx, score)))
+        .min_by(|(_, a), (_, b)| a.total_cmp(b))
+        .map(|(idx, _)| idx)
+        .unwrap_or(0);
+
+    Ok(ValveOpeningSweepResult {
+        component: spec.component,
+        start: spec.start,
+        end: spec.end,
+        step: spec.step,
+        best_index,
+        scenarios,
+    })
+}
+
+fn validate_sweep_spec(case: &Case, spec: &ValveOpeningSweepSpec) -> Result<()> {
+    if spec.start > spec.end {
+        return Err(EngineError::InvalidCase(
+            "sweep start must be <= end".to_string(),
+        ));
+    }
+    if spec.step <= 0.0 {
+        return Err(EngineError::InvalidCase(
+            "sweep step must be > 0".to_string(),
+        ));
+    }
+    if spec.start < 0.0 || spec.end > 1.0 {
+        return Err(EngineError::InvalidCase(
+            "sweep opening range must be within 0..=1".to_string(),
+        ));
+    }
+
+    let component = case
+        .components
+        .iter()
+        .find(|component| component.id() == spec.component)
+        .ok_or_else(|| {
+            EngineError::InvalidCase(format!("unknown sweep component: {}", spec.component))
+        })?;
+
+    if !matches!(component, Component::Valve { .. }) {
+        return Err(EngineError::InvalidCase(format!(
+            "component is not a valve: {}",
+            spec.component
+        )));
+    }
+
+    Ok(())
+}
+
+fn set_valve_opening(case: &mut Case, component_id: &str, opening: f64) -> Result<()> {
+    for component in &mut case.components {
+        if component.id() == component_id {
+            if let Component::Valve {
+                opening: valve_opening,
+                ..
+            } = component
+            {
+                *valve_opening = opening;
+                return Ok(());
+            }
+        }
+    }
+    Err(EngineError::InvalidCase(format!(
+        "unknown sweep component: {component_id}"
+    )))
 }
 
 fn compute_balancing(case: &Case, solver: &SolverResult) -> Option<BalancingResult> {

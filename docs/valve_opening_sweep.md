@@ -1,0 +1,104 @@
+# Valve Opening Sweep
+
+## Goal
+
+Valve opening sweep runs the same case multiple times while changing one valve's `opening` value.
+
+This is the first scenario-execution feature for HVAC flow balancing.
+
+## CLI
+
+```bash
+cargo run -p oracle-1d -- sweep-valve examples/hvac_two_branch.json valve_b 0.3 1.0 0.1
+```
+
+Arguments:
+
+```text
+case        JSON case file
+component   valve component ID
+start       start opening, 0..=1
+end         end opening, 0..=1
+step        opening increment
+```
+
+Backward-compatible single-case run still works:
+
+```bash
+cargo run -p oracle-1d -- examples/hvac_two_branch.json
+```
+
+Explicit run subcommand also works:
+
+```bash
+cargo run -p oracle-1d -- run examples/hvac_two_branch.json
+```
+
+## Runtime API
+
+```rust
+let result = run_valve_opening_sweep(
+    &case,
+    ValveOpeningSweepSpec {
+        component: "valve_b".to_string(),
+        start: 0.3,
+        end: 1.0,
+        step: 0.1,
+    },
+)?;
+```
+
+## Output
+
+The output contains all scenarios and `best_index`.
+
+```json
+{
+  "component": "valve_b",
+  "start": 0.3,
+  "end": 1.0,
+  "step": 0.1,
+  "best_index": 7,
+  "scenarios": [
+    {
+      "opening": 0.3,
+      "converged": true,
+      "rms_error_fraction": 0.52,
+      "max_abs_error_fraction": 0.73,
+      "run": { }
+    }
+  ]
+}
+```
+
+Ranking metric:
+
+```text
+lowest rms_error_fraction wins
+```
+
+If no balancing targets exist, scenarios still run but no RMS score exists and `best_index` defaults to `0`.
+
+## Validation
+
+The sweep rejects:
+
+- unknown component ID
+- non-valve component
+- `start > end`
+- `step <= 0`
+- opening range outside `0..=1`
+
+## MVP Limitations
+
+- Single-valve sweep only.
+- Uniform step only.
+- No multi-parameter optimization yet.
+- No CSV output yet.
+- No recommendation text yet.
+
+Next likely extension:
+
+- add compact summary output
+- add CSV export
+- add multi-valve coordinate search
