@@ -7,6 +7,14 @@ pub struct Case {
     pub units: String,
     pub nodes: Vec<Node>,
     pub components: Vec<Component>,
+    #[serde(default)]
+    pub targets: Vec<FlowTarget>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FlowTarget {
+    pub component: String,
+    pub flow_m3_s: f64,
 }
 
 fn default_units() -> String {

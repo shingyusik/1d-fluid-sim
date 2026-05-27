@@ -6,6 +6,7 @@ Top-level fields:
 - `units`: currently `si`
 - `nodes`: array of nodes
 - `components`: array of hydraulic components
+- `targets`: optional array of target component flows for balancing output
 
 ## Node
 

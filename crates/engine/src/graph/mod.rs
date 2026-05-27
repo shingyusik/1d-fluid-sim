@@ -46,6 +46,21 @@ pub fn validate_and_build(case: &Case) -> Result<Network> {
         ));
     }
 
+    for target in &case.targets {
+        if !component_index.contains_key(&target.component) {
+            return Err(EngineError::InvalidCase(format!(
+                "target references unknown component: {}",
+                target.component
+            )));
+        }
+        if target.flow_m3_s <= 0.0 {
+            return Err(EngineError::InvalidCase(format!(
+                "target {} flow_m3_s must be > 0",
+                target.component
+            )));
+        }
+    }
+
     Ok(Network {
         node_index,
         component_index,

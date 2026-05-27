@@ -52,5 +52,9 @@
       "kv": 8.0,
       "opening": 0.6
     }
+  ],
+  "targets": [
+    { "component": "valve_a", "flow_m3_s": 0.003 },
+    { "component": "valve_b", "flow_m3_s": 0.003 }
   ]
 }
