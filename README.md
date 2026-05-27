@@ -4,6 +4,8 @@ Rust-only 1D hydraulic network solver for building HVAC chilled/hot water flow b
 
 ## Scope authority
 
+MVP status: **complete** against `docs/mvp_definition.md`.
+
 MVP scope is fixed in:
 
 ```text

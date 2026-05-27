@@ -162,9 +162,9 @@ The following are Post-MVP and must not be required for MVP completion:
 
 ## MVP Completion Status
 
-Current status: MVP criteria are mostly implemented.
+Current status: MVP complete against the acceptance criteria in this document.
 
-Implemented:
+Completed:
 
 - Rust workspace and CLI
 - JSON case input/output
@@ -172,17 +172,17 @@ Implemented:
 - pipe/pump/valve component equations
 - steady-state mixed pressure + flow solver
 - simple loop example
-- two-branch HVAC example
+- two-branch HVAC example with targets
 - target-flow imbalance scoring
 - single-valve opening sweep
 - compact sweep summary
 - rule-based sweep diagnosis
 - tests for validation, physics invariants, balancing, sweep, summary, diagnosis
+- README points to this document as the scope authority
 
-Remaining for MVP closure:
+No additional feature work is required for MVP completion.
 
-- Ensure README points to this definition as the scope authority.
-- Keep any future feature requests outside this document as Post-MVP unless explicitly promoted.
+Any future feature request outside the acceptance criteria above is Post-MVP unless this document is explicitly updated.
 
 ## Scope Control Rule
 
