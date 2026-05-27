@@ -33,6 +33,9 @@ enum Command {
         end: f64,
         /// Opening step
         step: f64,
+        /// Print compact summary instead of full scenario run payloads
+        #[arg(long)]
+        summary: bool,
     },
 }
 
@@ -46,7 +49,8 @@ fn main() -> Result<()> {
             start,
             end,
             step,
-        }) => sweep_valve(case, component, start, end, step),
+            summary,
+        }) => sweep_valve(case, component, start, end, step, summary),
         None => {
             let case = args
                 .case
@@ -64,7 +68,14 @@ fn run_case_file(case: PathBuf) -> Result<()> {
     Ok(())
 }
 
-fn sweep_valve(case: PathBuf, component: String, start: f64, end: f64, step: f64) -> Result<()> {
+fn sweep_valve(
+    case: PathBuf,
+    component: String,
+    start: f64,
+    end: f64,
+    step: f64,
+    summary: bool,
+) -> Result<()> {
     let input = fs::read_to_string(&case)?;
     let case = engine::io::case_from_json_str(&input)?;
     let result = engine::run_valve_opening_sweep(
@@ -76,6 +87,11 @@ fn sweep_valve(case: PathBuf, component: String, start: f64, end: f64, step: f64
             step,
         },
     )?;
-    println!("{}", engine::io::result_to_json_pretty(&result)?);
+    if summary {
+        let summary = engine::summarize_valve_opening_sweep(&result);
+        println!("{}", engine::io::result_to_json_pretty(&summary)?);
+    } else {
+        println!("{}", engine::io::result_to_json_pretty(&result)?);
+    }
     Ok(())
 }

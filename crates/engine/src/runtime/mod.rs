@@ -62,6 +62,33 @@ pub struct ValveOpeningSweepResult {
     pub scenarios: Vec<ValveOpeningSweepScenario>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ValveOpeningSweepSummary {
+    pub component: String,
+    pub start: f64,
+    pub end: f64,
+    pub step: f64,
+    pub scenario_count: usize,
+    pub best_index: usize,
+    pub best_opening: f64,
+    pub best_rms_error_fraction: Option<f64>,
+    pub best_rms_error_percent: Option<f64>,
+    pub best_max_abs_error_fraction: Option<f64>,
+    pub best_max_abs_error_percent: Option<f64>,
+    pub scenarios: Vec<ValveOpeningSweepSummaryScenario>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ValveOpeningSweepSummaryScenario {
+    pub opening: f64,
+    pub rank: usize,
+    pub converged: bool,
+    pub rms_error_fraction: Option<f64>,
+    pub rms_error_percent: Option<f64>,
+    pub max_abs_error_fraction: Option<f64>,
+    pub max_abs_error_percent: Option<f64>,
+}
+
 pub fn run_case(case: &Case) -> Result<RunResult> {
     let network = validate_and_build(case)?;
     let solver = solver::solve(case, &network, SolverOptions::default())?;
@@ -113,6 +140,52 @@ pub fn run_valve_opening_sweep(
         best_index,
         scenarios,
     })
+}
+
+pub fn summarize_valve_opening_sweep(sweep: &ValveOpeningSweepResult) -> ValveOpeningSweepSummary {
+    let mut ranked: Vec<(usize, f64)> = sweep
+        .scenarios
+        .iter()
+        .enumerate()
+        .filter_map(|(idx, scenario)| scenario.rms_error_fraction.map(|score| (idx, score)))
+        .collect();
+    ranked.sort_by(|(_, a), (_, b)| a.total_cmp(b));
+
+    let mut ranks = vec![sweep.scenarios.len(); sweep.scenarios.len()];
+    for (rank_idx, (scenario_idx, _)) in ranked.iter().enumerate() {
+        ranks[*scenario_idx] = rank_idx + 1;
+    }
+
+    let best = &sweep.scenarios[sweep.best_index];
+    let scenarios = sweep
+        .scenarios
+        .iter()
+        .enumerate()
+        .map(|(idx, scenario)| ValveOpeningSweepSummaryScenario {
+            opening: scenario.opening,
+            rank: ranks[idx],
+            converged: scenario.converged,
+            rms_error_fraction: scenario.rms_error_fraction,
+            rms_error_percent: scenario.rms_error_fraction.map(|value| value * 100.0),
+            max_abs_error_fraction: scenario.max_abs_error_fraction,
+            max_abs_error_percent: scenario.max_abs_error_fraction.map(|value| value * 100.0),
+        })
+        .collect();
+
+    ValveOpeningSweepSummary {
+        component: sweep.component.clone(),
+        start: sweep.start,
+        end: sweep.end,
+        step: sweep.step,
+        scenario_count: sweep.scenarios.len(),
+        best_index: sweep.best_index,
+        best_opening: best.opening,
+        best_rms_error_fraction: best.rms_error_fraction,
+        best_rms_error_percent: best.rms_error_fraction.map(|value| value * 100.0),
+        best_max_abs_error_fraction: best.max_abs_error_fraction,
+        best_max_abs_error_percent: best.max_abs_error_fraction.map(|value| value * 100.0),
+        scenarios,
+    }
 }
 
 fn validate_sweep_spec(case: &Case, spec: &ValveOpeningSweepSpec) -> Result<()> {

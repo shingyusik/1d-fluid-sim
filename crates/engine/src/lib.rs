@@ -7,6 +7,7 @@ pub mod runtime;
 pub mod solver;
 
 pub use runtime::{
-    run_case, run_valve_opening_sweep, RunResult, ValveOpeningSweepResult,
-    ValveOpeningSweepScenario, ValveOpeningSweepSpec,
+    run_case, run_valve_opening_sweep, summarize_valve_opening_sweep, RunResult,
+    ValveOpeningSweepResult, ValveOpeningSweepScenario, ValveOpeningSweepSpec,
+    ValveOpeningSweepSummary, ValveOpeningSweepSummaryScenario,
 };

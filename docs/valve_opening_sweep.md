@@ -12,6 +12,12 @@ This is the first scenario-execution feature for HVAC flow balancing.
 cargo run -p oracle-1d -- sweep-valve examples/hvac_two_branch.json valve_b 0.3 1.0 0.1
 ```
 
+Compact summary output:
+
+```bash
+cargo run -p oracle-1d -- sweep-valve examples/hvac_two_branch.json valve_b 0.3 1.0 0.1 --summary
+```
+
 Arguments:
 
 ```text
@@ -71,6 +77,28 @@ The output contains all scenarios and `best_index`.
 }
 ```
 
+The compact summary omits nested per-scenario full run payloads.
+
+```json
+{
+  "component": "valve_b",
+  "scenario_count": 8,
+  "best_index": 7,
+  "best_opening": 1.0,
+  "best_rms_error_percent": 30.03,
+  "best_max_abs_error_percent": 42.42,
+  "scenarios": [
+    {
+      "opening": 1.0,
+      "rank": 1,
+      "converged": true,
+      "rms_error_percent": 30.03,
+      "max_abs_error_percent": 42.42
+    }
+  ]
+}
+```
+
 Ranking metric:
 
 ```text
@@ -99,6 +127,6 @@ The sweep rejects:
 
 Next likely extension:
 
-- add compact summary output
 - add CSV export
 - add multi-valve coordinate search
+- add recommendation text
