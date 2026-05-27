@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::{
     core::{EngineError, Result},
-    model::Case,
+    model::{Case, Component, PumpCurve},
 };
 
 #[derive(Debug, Clone)]
@@ -35,6 +35,7 @@ pub fn validate_and_build(case: &Case) -> Result<Network> {
         if !node_index.contains_key(to) {
             return Err(EngineError::UnknownNode(to.to_string()));
         }
+        validate_component_physics(component)?;
         component_index.insert(id, idx);
     }
 
@@ -49,4 +50,67 @@ pub fn validate_and_build(case: &Case) -> Result<Network> {
         node_index,
         component_index,
     })
+}
+
+fn validate_component_physics(component: &Component) -> Result<()> {
+    match component {
+        Component::Pipe {
+            id,
+            length_m,
+            diameter_m,
+            roughness_m,
+            minor_loss_k,
+            ..
+        } => {
+            require_positive(*length_m, format!("pipe {id} length_m must be > 0"))?;
+            require_positive(*diameter_m, format!("pipe {id} diameter_m must be > 0"))?;
+            require_non_negative(*roughness_m, format!("pipe {id} roughness_m must be >= 0"))?;
+            require_non_negative(
+                *minor_loss_k,
+                format!("pipe {id} minor_loss_k must be >= 0"),
+            )?;
+        }
+        Component::Pump { id, curve, .. } => match curve {
+            PumpCurve::Quadratic {
+                shutoff_head_pa,
+                max_flow_m3_s,
+            } => {
+                require_positive(
+                    *shutoff_head_pa,
+                    format!("pump {id} shutoff_head_pa must be > 0"),
+                )?;
+                require_positive(
+                    *max_flow_m3_s,
+                    format!("pump {id} max_flow_m3_s must be > 0"),
+                )?;
+            }
+        },
+        Component::Valve {
+            id, kv, opening, ..
+        } => {
+            require_positive(*kv, format!("valve {id} kv must be > 0"))?;
+            if !(0.0..=1.0).contains(opening) {
+                return Err(EngineError::InvalidCase(format!(
+                    "valve {id} opening must be between 0 and 1"
+                )));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn require_positive(value: f64, message: String) -> Result<()> {
+    if value > 0.0 {
+        Ok(())
+    } else {
+        Err(EngineError::InvalidCase(message))
+    }
+}
+
+fn require_non_negative(value: f64, message: String) -> Result<()> {
+    if value >= 0.0 {
+        Ok(())
+    } else {
+        Err(EngineError::InvalidCase(message))
+    }
 }
